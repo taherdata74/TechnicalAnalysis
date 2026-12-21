@@ -1,51 +1,18 @@
-
 library(quantmod)
 
-# Function 1: Display historical stock data
-display_stock_data <- function(stocks, symbol) {
-  
-  View(
-    stocks[[symbol]],
-    title = paste(symbol, "- Historical Data")
-  )
-}
+# Display technical analysis for a selected stock
 
-# Function 2: Display portfolio summary statistics
-display_summary <- function(results) {
+display_results <- function(symbol) {
   
-  summary_table <- data.frame()
-  
-  for (symbol in names(results)) {
-    
-    stock_summary <- results[[symbol]]$Summary
-    
-    stock_summary$Symbol <- symbol
-    
-    summary_table <- rbind(
-      summary_table,
-      stock_summary
-    )
+  # Validate the stock symbol
+  if (!symbol %in% names(results)) {
+    stop("Stock symbol not found in the portfolio.")
   }
   
-  # Reorganize the columns
-  summary_table <- summary_table[, c(
-    "Symbol",
-    "Mean",
-    "Median",
-    "Standard_Deviation"
-  )]
-  
-  print(summary_table, row.names = FALSE)
-  
-  return(invisible(summary_table))
-}
-
-# Function 3: Plot prices and moving averages
-plot_stock_prices <- function(results, symbol) {
-  
+  # Retrieve stock data
   stock_df <- results[[symbol]]$Data
   
-  # Create the closing price chart
+  # 1. Closing prices and moving averages
   plot(
     stock_df$Date,
     stock_df$Close,
@@ -65,7 +32,6 @@ plot_stock_prices <- function(results, symbol) {
   
   grid()
   
-  # Add the 20-day moving average
   lines(
     stock_df$Date,
     stock_df$SMA20,
@@ -73,7 +39,6 @@ plot_stock_prices <- function(results, symbol) {
     lwd = 2
   )
   
-  # Add the 50-day moving average
   lines(
     stock_df$Date,
     stock_df$SMA50,
@@ -81,7 +46,6 @@ plot_stock_prices <- function(results, symbol) {
     lwd = 2
   )
   
-  # Add a legend
   legend(
     "topleft",
     legend = c("Close", "SMA20", "SMA50"),
@@ -89,42 +53,24 @@ plot_stock_prices <- function(results, symbol) {
     lty = 1,
     lwd = 2
   )
-}
-
-# Function 4: Display a candlestick chart
-plot_candlestick <- function(stocks, symbol) {
   
-  stock_df <- stocks[[symbol]]
   
-  # Convert the data frame to an xts object
+  # 2. Candlestick chart
   stock_xts <- xts::xts(
-    stock_df[, c(
-      "Open",
-      "High",
-      "Low",
-      "Close",
-      "Volume",
-      "Adjusted"
-    )],
+    stock_df[, c("Open", "High", "Low", "Close")],
     order.by = stock_df$Date
   )
   
-  # Create the candlestick chart
   chartSeries(
     stock_xts,
     type = "candlesticks",
     name = paste(symbol, "- Candlestick Chart"),
     theme = chartTheme("white"),
-    TA = "addVo()"
+    TA = NULL
   )
-}
-
-
-# Function 5: Display trading volume
-plot_stock_volume <- function(stocks, symbol) {
   
-  stock_df <- stocks[[symbol]]
   
+  # 3. Daily trading volume
   plot(
     stock_df$Date,
     stock_df$Volume,
@@ -138,42 +84,19 @@ plot_stock_volume <- function(stocks, symbol) {
   )
   
   grid()
-}
-
-
-# Function 6: Display price distribution
-plot_price_distribution <- function(stocks, symbol) {
   
-  stock_df <- stocks[[symbol]]
   
-  hist(
-    stock_df$Close,
-    breaks = 20,
-    col = "lightblue",
-    border = "white",
-    main = paste(symbol, "- Closing Price Distribution"),
-    xlab = "Closing Price (CAD)",
-    ylab = "Frequency"
-  )
-}
-
-
-# Function 7: Compare stock price distributions
-plot_portfolio_boxplot <- function(stocks) {
+  # 4. Monthly closing price boxplots
+  month <- format(stock_df$Date, "%Y-%m")
   
-  # Extract closing prices for each stock
-  closing_prices <- lapply(
-    stocks,
-    function(stock_df) stock_df$Close
-  )
-  
-  # Display the comparative box plot
   boxplot(
-    closing_prices,
+    stock_df$Close ~ month,
     col = "lightblue",
-    main = "Portfolio Closing Price Comparison",
-    xlab = "Stock Symbol",
-    ylab = "Closing Price (CAD)"
+    main = paste(symbol, "- Monthly Closing Prices"),
+    xlab = "Month",
+    ylab = "Closing Price (CAD)",
+    las = 2,
+    cex.axis = 0.8
   )
   
   grid()
